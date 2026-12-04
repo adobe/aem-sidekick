@@ -77,6 +77,7 @@ export default {
   declarativeNetRequest: {
     getDynamicRules: async () => ([{ id: 1 }, { id: 2 }]),
     getSessionRules: async () => ([]),
+    isRegexSupported: async () => ({ isSupported: true }),
     updateDynamicRules: async () => undefined,
     updateSessionRules: async () => undefined,
   },
