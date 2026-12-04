@@ -37,18 +37,21 @@ function getRandomId() {
 }
 
 /**
- * Checks if Chrome can compile the regexFilter of a rule. If one regexFilter
- * is over Chrome's 2KB limit, Chrome rejects the whole update (see #862).
+ * Checks if Chrome accepts the regexFilter of a rule. If Chrome can't use
+ * one rule, it rejects the whole update (see #862).
  * @param {chrome.declarativeNetRequest.Rule} rule The rule
- * @returns {Promise<boolean>} True if Chrome can use the rule, else false
+ * @returns {Promise<boolean>} True if Chrome accepts the rule
  */
 async function isRuleSupported(rule) {
   const { regexFilter } = rule.condition;
-  const { isSupported, reason } = await chrome.declarativeNetRequest.isRegexSupported({
-    regex: regexFilter,
-    // rules are case-insensitive by default
-    isCaseSensitive: false,
-  });
+  // chrome only takes ascii here, and isRegexSupported doesn't check that
+  const { isSupported, reason } = /[^\x20-\x7e]/.test(regexFilter)
+    ? { isSupported: false, reason: 'not ascii' }
+    : await chrome.declarativeNetRequest.isRegexSupported({
+      regex: regexFilter,
+      // our rules ignore case (chrome's default)
+      isCaseSensitive: false,
+    });
   if (!isSupported) {
     log.warn(`addAuthTokensHeaders: leaving out rule for ${regexFilter} (${reason})`);
   }
@@ -236,14 +239,14 @@ export async function configureAuthAndCorsHeaders() {
       return rules;
     });
 
+    const rules = (await Promise.all(addRulesPromises)).flat();
+    const supported = await Promise.all(rules.map(isRuleSupported));
+    const addRules = rules.filter((_, i) => supported[i]);
+
     // swap rules in a single atomic update so a request in flight never hits a
     // window with no auth rule (which would 401 sub-requests and navigations)
     const removeRuleIds = (await chrome.declarativeNetRequest.getSessionRules())
       .map((rule) => rule.id);
-    const rules = (await Promise.all(addRulesPromises)).flat();
-    // leave out rules chrome can't compile so they don't block the others
-    const supported = await Promise.all(rules.map(isRuleSupported));
-    const addRules = rules.filter((_, i) => supported[i]);
     await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds, addRules });
   } catch (e) {
     log.error('addAuthTokensHeaders: unable to set auth token headers', e);
