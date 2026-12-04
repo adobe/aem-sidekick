@@ -37,6 +37,25 @@ function getRandomId() {
 }
 
 /**
+ * Checks if Chrome can compile the regexFilter of a rule. If one regexFilter
+ * is over Chrome's 2KB limit, Chrome rejects the whole update (see #862).
+ * @param {chrome.declarativeNetRequest.Rule} rule The rule
+ * @returns {Promise<boolean>} True if Chrome can use the rule, else false
+ */
+async function isRuleSupported(rule) {
+  const { regexFilter } = rule.condition;
+  const { isSupported, reason } = await chrome.declarativeNetRequest.isRegexSupported({
+    regex: regexFilter,
+    // rules are case-insensitive by default
+    isCaseSensitive: false,
+  });
+  if (!isSupported) {
+    log.warn(`addAuthTokensHeaders: leaving out rule for ${regexFilter} (${reason})`);
+  }
+  return isSupported;
+}
+
+/**
  * Sets the x-auth-token header for Admin API requests and auth token tool workers,
  * the authorization header for site token tool workers, and the
  * Access-Control-Allow-Origin header for all requests from tools.aem.live.
@@ -221,7 +240,10 @@ export async function configureAuthAndCorsHeaders() {
     // window with no auth rule (which would 401 sub-requests and navigations)
     const removeRuleIds = (await chrome.declarativeNetRequest.getSessionRules())
       .map((rule) => rule.id);
-    const addRules = (await Promise.all(addRulesPromises)).flat();
+    const rules = (await Promise.all(addRulesPromises)).flat();
+    // leave out rules chrome can't compile so they don't block the others
+    const supported = await Promise.all(rules.map(isRuleSupported));
+    const addRules = rules.filter((_, i) => supported[i]);
     await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds, addRules });
   } catch (e) {
     log.error('addAuthTokensHeaders: unable to set auth token headers', e);
