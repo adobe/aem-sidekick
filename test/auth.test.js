@@ -22,6 +22,7 @@ import {
   setAuthToken,
   updateUserAgent,
 } from '../src/extension/auth.js';
+import { log } from '../src/extension/log.js';
 import chromeMock from './mocks/chrome.js';
 import { error } from './test-utils.js';
 
@@ -683,5 +684,32 @@ describe('Test auth', () => {
     expect(siteTokenFor(siteAsset)).to.equal(`token ${siteToken}`);
 
     chrome.storage.session.set({ projects: [] });
+  });
+
+  it('leaves out rules chrome cannot compile and adds the others', async () => {
+    // chrome rejects the whole update if one regexFilter is too complex (#862)
+    const owner = 'test';
+    const repo = 'site';
+    const siteToken = '0987654321';
+    const isRegexSupported = sandbox.stub(chrome.declarativeNetRequest, 'isRegexSupported')
+      .callsFake(async ({ regex }) => (regex.includes('url=https')
+        ? { isSupported: false, reason: 'memoryLimitExceeded' }
+        : { isSupported: true }));
+    const updateSessionRules = sandbox.spy(chrome.declarativeNetRequest, 'updateSessionRules');
+    const logWarn = sandbox.stub(log, 'warn');
+
+    await setAuthToken(owner, repo, '', undefined, siteToken, Date.now() + 60000);
+
+    const { addRules } = updateSessionRules.args
+      .map(([args]) => args)
+      .findLast(({ addRules: rules }) => rules);
+    const regexFilters = addRules.map(({ condition }) => condition.regexFilter);
+    expect(regexFilters.some((regex) => regex.includes('url=https'))).to.be.false;
+    expect(regexFilters).to.include('^https://[a-z0-9-]+--site--test\\.aem\\.(page|live|reviews)/');
+    expect(isRegexSupported.calledWithMatch({ isCaseSensitive: false })).to.be.true;
+    expect(logWarn.calledWithMatch('memoryLimitExceeded')).to.be.true;
+
+    // clean up
+    await setAuthToken(owner, repo, '', undefined, '', undefined);
   });
 });
