@@ -686,8 +686,21 @@ describe('Test auth', () => {
     chrome.storage.session.set({ projects: [] });
   });
 
+  /**
+   * Stubs updateSessionRules to reject the whole update if one rule has a
+   * regexFilter chrome can't use, like chrome does (#862).
+   * @param {RegExp} rejected Matches the regexFilters chrome can't use
+   * @returns {sinon.SinonStub} The stub
+   */
+  const stubUpdateSessionRules = (rejected) => sandbox
+    .stub(chrome.declarativeNetRequest, 'updateSessionRules')
+    .callsFake(async ({ addRules = [] }) => {
+      if (addRules.some(({ condition }) => rejected.test(condition.regexFilter))) {
+        throw new Error('chrome skipped a rule');
+      }
+    });
+
   it('leaves out rules chrome cannot compile and adds the others', async () => {
-    // chrome rejects the whole update if one regexFilter is too complex (#862)
     const owner = 'test';
     const repo = 'site';
     const siteToken = '0987654321';
@@ -695,21 +708,41 @@ describe('Test auth', () => {
       .callsFake(async ({ regex }) => (regex.includes('url=https')
         ? { isSupported: false, reason: 'memoryLimitExceeded' }
         : { isSupported: true }));
-    const updateSessionRules = sandbox.spy(chrome.declarativeNetRequest, 'updateSessionRules');
+    const updateSessionRules = stubUpdateSessionRules(/url=https/);
     const logWarn = sandbox.stub(log, 'warn');
 
     await setAuthToken(owner, repo, '', undefined, siteToken, Date.now() + 60000);
 
-    const { addRules } = updateSessionRules.args
-      .map(([args]) => args)
-      .findLast(({ addRules: rules }) => rules);
+    await updateSessionRules.lastCall.returnValue;
+    const { addRules } = updateSessionRules.lastCall.args[0];
     const regexFilters = addRules.map(({ condition }) => condition.regexFilter);
-    expect(regexFilters.some((regex) => regex.includes('url=https'))).to.be.false;
+    expect(regexFilters.join()).to.not.include('url=https');
     expect(regexFilters).to.include('^https://[a-z0-9-]+--site--test\\.aem\\.(page|live|reviews)/');
     expect(isRegexSupported.calledWithMatch({ isCaseSensitive: false })).to.be.true;
     expect(logWarn.calledWithMatch('memoryLimitExceeded')).to.be.true;
 
     // clean up
     await setAuthToken(owner, repo, '', undefined, '', undefined);
+  });
+
+  it('leaves out rules with non-ascii characters and adds the others', async () => {
+    // isRegexSupported accepts them, but chrome rejects the whole update
+    sandbox.stub(chrome.storage.sync, 'get').resolves({
+      'test/site': { host: 'www.bäckerei.de' },
+    });
+    const updateSessionRules = stubUpdateSessionRules(/[^\x20-\x7e]/);
+    const logWarn = sandbox.stub(log, 'warn');
+
+    await setAuthToken('test', 'site', '1234567890');
+
+    await updateSessionRules.lastCall.returnValue;
+    const { addRules } = updateSessionRules.lastCall.args[0];
+    const regexFilters = addRules.map(({ condition }) => condition.regexFilter);
+    expect(regexFilters.join()).to.not.include('bäckerei');
+    expect(regexFilters).to.include('^https://[0-9a-z-]+--[0-9a-z-]+--test\\.aem\\.(page|live|reviews)/.*');
+    expect(logWarn.calledWithMatch('not ascii')).to.be.true;
+
+    // clean up
+    await setAuthToken('test', 'site', '');
   });
 });
