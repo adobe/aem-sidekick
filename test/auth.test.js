@@ -726,9 +726,10 @@ describe('Test auth', () => {
   });
 
   it('leaves out rules with non-ascii characters and adds the others', async () => {
-    // isRegexSupported accepts them, but chrome rejects the whole update
+    // isRegexSupported accepts them, but chrome rejects the whole update.
+    // the site config allows them in cdn.preview.host and cdn.live.host
     sandbox.stub(chrome.storage.sync, 'get').resolves({
-      'test/site': { host: 'www.bäckerei.de' },
+      'test/site': { previewHost: 'www.bäckerei.de' },
     });
     const updateSessionRules = stubUpdateSessionRules(/[^\x20-\x7e]/);
     const logWarn = sandbox.stub(log, 'warn');
