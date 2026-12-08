@@ -1,3 +1,10 @@
+## [7.36.1](https://github.com/adobe/aem-sidekick/compare/v7.36.0...v7.36.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* send site token and offer login on aem.network ([2557481](https://github.com/adobe/aem-sidekick/commit/255748153ecd6f1281a5ccd662d566e49972c998))
+
 # [7.36.0](https://github.com/adobe/aem-sidekick/compare/v7.35.1...v7.36.0) (2026-11-11)
 
 
