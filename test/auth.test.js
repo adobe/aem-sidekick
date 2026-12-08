@@ -89,6 +89,23 @@ function createExpectedSiteToolsRules(siteToken, owner = 'test', repo = 'site') 
   }];
 }
 
+/**
+ * Stubs updateSessionRules to reject the whole update if one rule has a
+ * regexFilter chrome can't use, like chrome does (#862).
+ * @param {sinon.SinonSandbox} sandbox The sandbox
+ * @param {RegExp} rejected Matches the regexFilters chrome can't use
+ * @returns {sinon.SinonStub} The stub
+ */
+function stubUpdateSessionRules(sandbox, rejected) {
+  return sandbox
+    .stub(chrome.declarativeNetRequest, 'updateSessionRules')
+    .callsFake(async ({ addRules = [] }) => {
+      if (addRules.some(({ condition }) => rejected.test(condition.regexFilter))) {
+        throw new Error('chrome skipped a rule');
+      }
+    });
+}
+
 describe('Test auth', () => {
   const sandbox = sinon.createSandbox();
 
@@ -686,20 +703,6 @@ describe('Test auth', () => {
     chrome.storage.session.set({ projects: [] });
   });
 
-  /**
-   * Stubs updateSessionRules to reject the whole update if one rule has a
-   * regexFilter chrome can't use, like chrome does (#862).
-   * @param {RegExp} rejected Matches the regexFilters chrome can't use
-   * @returns {sinon.SinonStub} The stub
-   */
-  const stubUpdateSessionRules = (rejected) => sandbox
-    .stub(chrome.declarativeNetRequest, 'updateSessionRules')
-    .callsFake(async ({ addRules = [] }) => {
-      if (addRules.some(({ condition }) => rejected.test(condition.regexFilter))) {
-        throw new Error('chrome skipped a rule');
-      }
-    });
-
   it('leaves out rules chrome cannot compile and adds the others', async () => {
     const owner = 'test';
     const repo = 'site';
@@ -708,7 +711,7 @@ describe('Test auth', () => {
       .callsFake(async ({ regex }) => (regex.includes('url=https')
         ? { isSupported: false, reason: 'memoryLimitExceeded' }
         : { isSupported: true }));
-    const updateSessionRules = stubUpdateSessionRules(/url=https/);
+    const updateSessionRules = stubUpdateSessionRules(sandbox, /url=https/);
     const logWarn = sandbox.stub(log, 'warn');
 
     await setAuthToken(owner, repo, '', undefined, siteToken, Date.now() + 60000);
@@ -731,7 +734,7 @@ describe('Test auth', () => {
     sandbox.stub(chrome.storage.sync, 'get').resolves({
       'test/site': { previewHost: 'www.bäckerei.de' },
     });
-    const updateSessionRules = stubUpdateSessionRules(/[^\x20-\x7e]/);
+    const updateSessionRules = stubUpdateSessionRules(sandbox, /[^\x20-\x7e]/);
     const logWarn = sandbox.stub(log, 'warn');
 
     await setAuthToken('test', 'site', '1234567890');
