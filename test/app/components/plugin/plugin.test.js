@@ -363,12 +363,27 @@ describe('Plugin', () => {
 
     const button = container.querySelector('sp-action-button');
     button.click();
+    sampleRUMStub.restore();
 
-    expect(sampleRUMStub.calledWith('click', {
+    expect(sampleRUMStub.calledOnceWith('click', {
       source: 'sidekick',
       target: 'plugin-used:https://tools.aem.live/tools/snapshot-admin/palette.html',
     })).to.be.true;
+  });
+
+  it('does not sample plugin url with other protocols', async () => {
+    const plugin = new Plugin({
+      ...TEST_CONFIG,
+      url: 'mailto:support@example.com',
+    }, appStore);
+    const validateSessionStub = sinon.stub(appStore, 'validateSession').resolves();
+    const sampleRUMStub = sinon.stub(appStore, 'sampleRUM');
+
+    await plugin.onButtonClick(new Event('click'));
+    validateSessionStub.restore();
     sampleRUMStub.restore();
+
+    expect(sampleRUMStub.called).to.be.false;
   });
 
   it('does not render if not pinned', async () => {
