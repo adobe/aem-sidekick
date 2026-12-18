@@ -13,6 +13,7 @@
 
 import { expect } from '@open-wc/testing';
 import { render } from 'lit';
+import sinon from 'sinon';
 import chromeMock from '../../../mocks/chrome.js';
 import { Plugin } from '../../../../src/extension/app/components/plugin/plugin.js';
 import { AppStore } from '../../../../src/extension/app/store/app.js';
@@ -342,6 +343,32 @@ describe('Plugin', () => {
     expect(iframeUrl.searchParams.get('liveHost')).to.equal('live.example.com');
     expect(iframeUrl.searchParams.get('host')).to.equal('example.com');
     expect(iframeUrl.searchParams.get('referrer')).to.equal('https://www.example.com/');
+  });
+
+  it('samples popover plugin url without query on click', async () => {
+    appStore.location = new URL('https://www.example.com/foo?bar=baz');
+    appStore.siteStore.status = 200;
+    appStore.siteStore.plugins = [{
+      ...TEST_POPOVER_CONFIG,
+      passConfig: true,
+      passReferrer: true,
+    }];
+
+    appStore.setupCustomPlugins();
+    const sampleRUMStub = sinon.stub(appStore, 'sampleRUM');
+
+    const { test: plugin } = appStore.customPlugins;
+    const container = document.createElement('div');
+    render(plugin.render(), container);
+
+    const button = container.querySelector('sp-action-button');
+    button.click();
+
+    expect(sampleRUMStub.calledWith('click', {
+      source: 'sidekick',
+      target: 'plugin-used:https://tools.aem.live/tools/snapshot-admin/palette.html',
+    })).to.be.true;
+    sampleRUMStub.restore();
   });
 
   it('does not render if not pinned', async () => {
