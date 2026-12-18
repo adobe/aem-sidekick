@@ -239,7 +239,7 @@ export class Plugin {
    */
   #sampleUsage() {
     const { url } = this.config;
-    if (!url) {
+    if (!url?.startsWith('http')) {
       return;
     }
     const { origin, pathname } = new URL(url);
