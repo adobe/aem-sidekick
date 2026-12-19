@@ -230,23 +230,7 @@ export class Plugin {
     const { config, id } = this;
     await this.appStore.validateSession();
     this.appStore.fireEvent(EXTERNAL_EVENTS.PLUGIN_USED, id);
-    this.#sampleUsage();
     config.button.action(evt);
-  }
-
-  /**
-   * Samples the plugin usage with its URL, without query and hash.
-   */
-  #sampleUsage() {
-    const { url } = this.config;
-    if (!url?.startsWith('http')) {
-      return;
-    }
-    const { origin, pathname } = new URL(url);
-    this.appStore.sampleRUM('click', {
-      source: 'sidekick',
-      target: `plugin-used:${origin}${pathname}`,
-    });
   }
 
   /**
@@ -269,7 +253,6 @@ export class Plugin {
    * Initializes the popover
    */
   initPopover(evt) {
-    this.#sampleUsage();
     const { target } = evt;
     const iframe = target.parentElement.querySelector(':scope iframe');
     if (!iframe?.src) {

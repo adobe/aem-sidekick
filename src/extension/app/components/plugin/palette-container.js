@@ -92,9 +92,15 @@ export class PaletteContainer extends ConnectedElement {
 
       this.showContainer();
 
+      const { url } = newPlugin;
+      let target = 'palette-opened';
+      if (url?.startsWith('http')) {
+        const { origin, pathname } = new URL(url);
+        target = `palette-opened:${origin}${pathname}`;
+      }
       this.appStore.sampleRUM('click', {
         source: 'sidekick',
-        target: 'palette-opened',
+        target,
       });
 
       if (newPlugin.id !== this.plugin?.id) {
