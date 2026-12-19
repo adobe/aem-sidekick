@@ -103,6 +103,18 @@ describe('Palette container', () => {
     })).to.be.true;
   }).timeout(20000);
 
+  it('samples plugin url when palette opens', async () => {
+    await openPalette();
+
+    const paletteContainer = recursiveQuery(sidekick, 'palette-container');
+    await waitUntil(() => recursiveQuery(paletteContainer, '.title'));
+
+    expect(sidekickTest.rumStub.calledWith('click', {
+      source: 'sidekick',
+      target: 'plugin-used:https://main--aem-boilerplate--adobe.aem.live/tools/tagger',
+    })).to.be.true;
+  });
+
   it('closes palette plugin via esc key', async () => {
     await openPalette();
 

@@ -475,15 +475,21 @@ describe('Plugin action bar', () => {
       await waitUntil(() => openPageStub.calledOnce);
       expect(openPageStub.calledOnce).to.be.true;
       expect(fireEventStub.calledWith(EXTERNAL_EVENTS.PLUGIN_USED, 'library')).to.be.true;
+      expect(sidekickTest.rumStub.calledWith('click', {
+        source: 'sidekick',
+        target: 'plugin-used:https://main--aem-boilerplate--adobe.aem.live/tools/sidekick/library.html',
+      })).to.be.true;
 
       recursiveQuery(sidekick, '.tools').click();
       const preflightPlugin = recursiveQuery(sidekick, '[value="preflight"]');
+      const rumCallCount = sidekickTest.rumStub.callCount;
       preflightPlugin.click();
 
       await aTimeout(100);
 
       expect(fireEventStub.calledWithMatch('custom:preflight')).to.be.true;
       expect(fireEventStub.calledWith(EXTERNAL_EVENTS.PLUGIN_USED, 'preflight')).to.be.true;
+      expect(sidekickTest.rumStub.callCount).to.equal(rumCallCount);
     });
 
     it('overrides core plugin', async () => {
