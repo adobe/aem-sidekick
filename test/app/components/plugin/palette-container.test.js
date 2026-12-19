@@ -88,7 +88,7 @@ describe('Palette container', () => {
 
     expect(sidekickTest.rumStub.calledWith('click', {
       source: 'sidekick',
-      target: 'palette-opened',
+      target: 'palette-opened:https://main--aem-boilerplate--adobe.aem.live/tools/tagger',
     })).to.be.true;
 
     const closeButton = recursiveQuery(paletteContainer, 'sp-action-button');
@@ -103,15 +103,23 @@ describe('Palette container', () => {
     })).to.be.true;
   }).timeout(20000);
 
-  it('samples plugin url when palette opens', async () => {
-    await openPalette();
+  it('samples palette-opened without url if plugin url is not http(s)', async () => {
+    sidekick = sidekickTest.createSidekick();
+    await waitUntil(() => recursiveQuery(sidekick, 'palette-container'));
 
-    const paletteContainer = recursiveQuery(sidekick, 'palette-container');
-    await waitUntil(() => recursiveQuery(paletteContainer, '.title'));
+    EventBus.instance.dispatchEvent(new CustomEvent(EVENTS.OPEN_PALETTE, {
+      detail: {
+        plugin: {
+          id: 'support',
+          title: 'Support',
+          url: 'mailto:support@example.com',
+        },
+      },
+    }));
 
     expect(sidekickTest.rumStub.calledWith('click', {
       source: 'sidekick',
-      target: 'plugin-used:https://main--aem-boilerplate--adobe.aem.live/tools/tagger',
+      target: 'palette-opened',
     })).to.be.true;
   });
 
