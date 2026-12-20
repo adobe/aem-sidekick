@@ -430,6 +430,7 @@ export class AppStore {
                       detail: {
                         plugin: {
                           ...cfg,
+                          id,
                           url: processedUrl,
                         },
                       },
