@@ -252,6 +252,26 @@ export function rectToStyles(rect) {
     .join('; ');
 }
 
+/**
+ * Returns the RUM target for a plugin: the name and plugin id, plus the origin and path
+ * of an http(s) plugin url.
+ * @param {string} name The target name
+ * @param {Object} plugin The plugin config
+ * @returns {string} The RUM target
+ */
+export function getPluginRUMTarget(name, plugin) {
+  const { id, url } = plugin;
+  if (!url?.startsWith('http')) {
+    return `${name}:${id}`;
+  }
+  try {
+    const { origin, pathname } = new URL(url);
+    return `${name}:${id}:${origin}${pathname}`;
+  } catch (e) {
+    return `${name}:${id}`;
+  }
+}
+
 // re-exported from a content-script-accessible module so both the bundled app
 // and the copied content script can share the same error-page detection
 export { isErrorPage } from '../../utils/error.js';

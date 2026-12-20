@@ -25,6 +25,7 @@ import {
   globToRegExp,
   detectBrowser,
   rectToStyles,
+  getPluginRUMTarget,
 } from '../../../src/extension/app/utils/browser.js';
 
 describe('browser utils', () => {
@@ -394,6 +395,26 @@ describe('browser utils', () => {
       const rect = { width: '500px' };
       const result = rectToStyles(rect);
       expect(result).to.equal('width: 500px');
+    });
+  });
+
+  describe('getPluginRUMTarget', () => {
+    it('should return name, id and url without query and hash', () => {
+      const plugin = { id: 'tagger', url: 'https://example.com/tools/tagger.html?theme=dark#top' };
+      const result = getPluginRUMTarget('palette-opened', plugin);
+      expect(result).to.equal('palette-opened:tagger:https://example.com/tools/tagger.html');
+    });
+
+    it('should return name and id for a url other than http(s)', () => {
+      const plugin = { id: 'support', url: 'mailto:support@example.com' };
+      const result = getPluginRUMTarget('palette-opened', plugin);
+      expect(result).to.equal('palette-opened:support');
+    });
+
+    it('should return name and id for an invalid url', () => {
+      const plugin = { id: 'broken', url: 'http://' };
+      const result = getPluginRUMTarget('popover-opened', plugin);
+      expect(result).to.equal('popover-opened:broken');
     });
   });
 });
