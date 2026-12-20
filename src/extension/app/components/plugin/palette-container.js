@@ -17,6 +17,7 @@ import { html, css } from 'lit';
 import { EventBus } from '../../utils/event-bus.js';
 import { EVENTS, ICONS } from '../../constants.js';
 import { ConnectedElement } from '../connected-element/connected-element.js';
+import { getPluginRUMTarget } from '../../utils/browser.js';
 
 /**
  * The modal type
@@ -94,7 +95,7 @@ export class PaletteContainer extends ConnectedElement {
 
       this.appStore.sampleRUM('click', {
         source: 'sidekick',
-        target: 'palette-opened',
+        target: getPluginRUMTarget('palette-opened', newPlugin),
       });
 
       if (newPlugin.id !== this.plugin?.id) {

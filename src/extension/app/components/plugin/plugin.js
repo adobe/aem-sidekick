@@ -16,6 +16,7 @@ import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { EVENTS, EXTERNAL_EVENTS } from '../../constants.js';
 import { EventBus } from '../../utils/event-bus.js';
+import { getPluginRUMTarget } from '../../utils/browser.js';
 
 /**
  * @typedef {import('@spectrum-web-components/popover').Popover} Popover
@@ -261,6 +262,13 @@ export class Plugin {
     }
     // Store reference to the popover for later closing
     this.popoverElement = target.parentElement.querySelector('sp-popover');
+    // the popover still has its state from before this click
+    if (!this.popoverElement.open) {
+      this.appStore.sampleRUM('click', {
+        source: 'sidekick',
+        target: getPluginRUMTarget('popover-opened', this.config),
+      });
+    }
   }
 
   /**

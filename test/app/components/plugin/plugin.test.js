@@ -13,6 +13,7 @@
 
 import { expect } from '@open-wc/testing';
 import { render } from 'lit';
+import sinon from 'sinon';
 import chromeMock from '../../../mocks/chrome.js';
 import { Plugin } from '../../../../src/extension/app/components/plugin/plugin.js';
 import { AppStore } from '../../../../src/extension/app/store/app.js';
@@ -205,6 +206,32 @@ describe('Plugin', () => {
     // test else path
     // @ts-ignore
     overlayTrigger.firstElementChild.click();
+  });
+
+  it('samples popover-opened only when popover opens', async () => {
+    const plugin = new Plugin({ ...TEST_POPOVER_CONFIG }, appStore);
+
+    const container = document.createElement('div');
+    render(plugin.render(), container);
+
+    // Wait for next time to let lit process the update
+    await Promise.resolve();
+
+    const sampleRUMStub = sinon.stub(appStore, 'sampleRUM');
+    const button = container.querySelector('sp-action-button');
+
+    // opening click: the popover is still closed when the click handler runs
+    plugin.initPopover({ target: button });
+
+    // closing click: the popover is still open when the click handler runs
+    plugin.popoverElement.open = true;
+    plugin.initPopover({ target: button });
+    sampleRUMStub.restore();
+
+    expect(sampleRUMStub.calledOnceWith('click', {
+      source: 'sidekick',
+      target: 'popover-opened:test:https://tools.aem.live/tools/snapshot-admin/palette.html',
+    })).to.be.true;
   });
 
   it('popover iframe has clipboard-write permission', async () => {

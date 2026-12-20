@@ -88,7 +88,7 @@ describe('Palette container', () => {
 
     expect(sidekickTest.rumStub.calledWith('click', {
       source: 'sidekick',
-      target: 'palette-opened',
+      target: 'palette-opened:tag-selector:https://main--aem-boilerplate--adobe.aem.live/tools/tagger',
     })).to.be.true;
 
     const closeButton = recursiveQuery(paletteContainer, 'sp-action-button');
@@ -102,6 +102,30 @@ describe('Palette container', () => {
       target: 'palette-closed',
     })).to.be.true;
   }).timeout(20000);
+
+  it('samples generated plugin id when palette without id opens', async () => {
+    sidekickTest.mockFetchSidekickConfigSuccess(true, false, {
+      plugins: [
+        {
+          title: 'No ID',
+          url: 'https://example.com/tools/no-id.html',
+          isPalette: true,
+        },
+      ],
+    });
+    sidekick = sidekickTest.createSidekick();
+
+    await waitUntil(() => recursiveQuery(sidekick, '.custom-plugin-0'));
+    recursiveQuery(sidekick, '.custom-plugin-0').click();
+
+    const paletteContainer = recursiveQuery(sidekick, 'palette-container');
+    await waitUntil(() => recursiveQuery(paletteContainer, '.title'));
+
+    expect(sidekickTest.rumStub.calledWith('click', {
+      source: 'sidekick',
+      target: 'palette-opened:custom-plugin-0:https://example.com/tools/no-id.html',
+    })).to.be.true;
+  });
 
   it('closes palette plugin via esc key', async () => {
     await openPalette();
