@@ -262,6 +262,7 @@ export class Plugin {
     }
     // Store reference to the popover for later closing
     this.popoverElement = target.parentElement.querySelector('sp-popover');
+    // the popover still has its state from before this click
     if (!this.popoverElement.open) {
       this.appStore.sampleRUM('click', {
         source: 'sidekick',
