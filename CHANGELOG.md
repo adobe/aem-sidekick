@@ -1,3 +1,16 @@
+# [7.37.0](https://github.com/adobe/aem-sidekick/compare/v7.36.1...v7.37.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* leave out auth rules chrome cannot compile ([41797c8](https://github.com/adobe/aem-sidekick/commit/41797c8ff59699412eca6cdd681df8bca3cb6b1b))
+* leave out non-ascii rules and check rules before reading session rules ([1406d55](https://github.com/adobe/aem-sidekick/commit/1406d556de8d8b5754f6377f695be9db23bd592b))
+
+
+### Features
+
+* identify palette and popover opens in Sidekick RUM ([#946](https://github.com/adobe/aem-sidekick/issues/946)) ([4828b3f](https://github.com/adobe/aem-sidekick/commit/4828b3fe8d4329269f7c203724bdea320c81fe8c))
+
 ## [7.36.1](https://github.com/adobe/aem-sidekick/compare/v7.36.0...v7.36.1) (2026-12-08)
 
 
