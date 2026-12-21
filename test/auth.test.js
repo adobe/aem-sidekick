@@ -720,7 +720,7 @@ describe('Test auth', () => {
     const { addRules } = updateSessionRules.lastCall.args[0];
     const regexFilters = addRules.map(({ condition }) => condition.regexFilter);
     expect(regexFilters.join()).to.not.include('url=https');
-    expect(regexFilters).to.include('^https://[a-z0-9-]+--site--test\\.aem\\.(page|live|reviews)/');
+    expect(regexFilters).to.include('^https://[a-z0-9-]+--site--test\\.aem\\.(page|live|reviews|network)/');
     expect(isRegexSupported.calledWithMatch({ isCaseSensitive: false })).to.be.true;
     expect(logWarn.calledWithMatch('memoryLimitExceeded')).to.be.true;
 
